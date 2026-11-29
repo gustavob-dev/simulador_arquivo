@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de Arquivos</title><script src="/tema.js"></script><link rel="stylesheet" href="/estilo.css"><script defer src="/app.js"></script><link rel="stylesheet" href="/guia.css">
+<script defer src="/guia.js"></script></head>
+<body>
+<a class="skip" href="#simulador">Pular para o simulador</a>
+<header><div class="head-inner"><a class="brand" href="#simulador" aria-label="Simulador de Arquivos"><span aria-hidden="true"></span></a>
+<nav aria-label="Navegação principal">
+  <a class="current" href="#simulador" aria-current="page">Simulador</a>
+  <button type="button" id="experimentos">Experimentos</button>
+  <a id="guia" href="/#guia-comandos">Guia de comandos</a>
+</nav>
+<div class="tools"><div class="theme-box"><button id="themeButton" aria-expanded="false" aria-controls="themes"></button>
+<fieldset id="themes" hidden><legend class="sr">Tema da interface</legend>
+<label><input type="radio" name="tema" value="sistema"><i data-icon="monitor"></i>Usar tema do sistema</label>
+<label><input type="radio" name="tema" value="claro"><i data-icon="sun"></i>Claro</label>
+<label><input type="radio" name="tema" value="escuro"><i data-icon="moon"></i>Escuro</label></fieldset></div>
+<button id="novo"><i data-icon="plus"></i>Novo disco</button></div></div></header>
+<section class="config" aria-label="Configuração do disco"><div class="config-inner">
+<div class="group"><span class="eyebrow">Política e mídia</span><strong id="politica"></strong><div class="seg" aria-label="Mídia"><button id="hdd">HDD</button><button id="ssd">SSD + TRIM</button></div><button id="trimHelp" class="round" aria-label="Sobre o modo TRIM">?</button></div>
+<div class="group"><span class="eyebrow">Capacidade</span><strong id="capacidade"></strong></div>
+<div class="group"><label class="eyebrow" for="usuario">Usuário ativo</label><select id="usuario"></select></div>
+</div></section>
+<main id="simulador" tabindex="-1">
+<div class="workspace">
+<section class="explorer" aria-labelledby="titulo-arquivos"><div class="pane-head"><div><h1 id="titulo-arquivos">Arquivos</h1><div id="breadcrumb" aria-label="Diretório atual"></div></div>
+<div class="buttons"><button id="criar" class="primary"><i data-icon="plus"></i>Criar arquivo</button><button id="pasta"><i data-icon="folder"></i>Nova pasta</button></div></div>
+<div class="tabs" aria-label="Conteúdo do diretório"><button id="ativos">Arquivos <b>0</b></button><button id="apagados">Lixeira <b>0</b></button></div>
+<div class="files-wrap"><table class="files"><thead><tr><th>Nome</th><th>Tipo</th><th>Tamanho</th><th>Ações</th></tr></thead><tbody id="rows"></tbody></table></div>
+<section id="details" aria-label="Detalhes do item"></section></section>
+<section class="disk" aria-labelledby="titulo-mapa"><div class="pane-head"><div><h2 id="titulo-mapa">Mapa do disco</h2><div class="sub mono" id="range"></div></div>
+<div class="seg"><button id="grade"><i data-icon="grid"></i>Grade</button><button id="lista"><i data-icon="list"></i>Ver como lista</button></div></div>
+<div class="legend"><span><b class="ocupado">#</b>Ocupado</span><span><b class="residuo">~</b>Livre com resíduo</span><span><b class="vazio">.</b>Livre e vazio</span></div>
+<div id="cells" aria-label="Blocos do disco"></div><div id="pages" class="buttons"></div>
+<p class="block-info" id="blockInfo"></p><button id="demo" class="link"><i data-icon="undo"></i>Reiniciar demonstração</button></section></div>
+<section class="last"><div><span class="eyebrow">Última operação</span><p id="message" role="status"></p></div><div class="metrics"><div><b id="writes">0</b><small>Escritas</small></div><div><b id="freed">0</b><small>Blocos liberados</small></div><button id="stats" class="link">Ver estatísticas</button></div></section>
+<section class="terminal"><button id="collapse" aria-expanded="true" aria-controls="terminalBody"><span><i data-icon="terminal"></i>Terminal do simulador</span><span id="collapseLabel">Recolher</span></button>
+<div id="terminalBody"><div id="history" aria-label="Histórico do terminal" tabindex="0"></div><form id="commandForm"><label class="eyebrow" for="linha">Comando</label><div class="cmd-input"><span>$</span><input id="linha" autocomplete="off" placeholder="Digite um comando, por exemplo: mapa"><button class="primary">Executar</button></div></form></div></section>
+</main>
+<main id="guia-comandos" aria-labelledby="titulo-guia" tabindex="-1" hidden>
+  <div class="guia-topo">
+    <div><p class="eyebrow">Referência do núcleo Python</p>
+      <h1 id="titulo-guia">Guia de comandos</h1>
+      <p>Revise a sintaxe e envie exemplos diretamente para o terminal.</p>
+    </div>
+    <div class="guia-ciclo" role="img" aria-label="Após a exclusão simples em HDD, um bloco ocupado pode ficar com resíduo até ser reutilizado.">
+      <span><b>#</b>Ocupado</span><i>→</i><span><b>∿</b>Com resíduo</span><i>→</i><span><b>#</b>Reutilizado</span>
+    </div>
+    <label class="guia-busca" for="busca-guia">Buscar comando
+      <input id="busca-guia" type="search" placeholder="Ex.: recuperar" aria-controls="grupos-guia">
+    </label>
+  </div>
+  <p id="aviso-guia" role="status"></p>
+  <div id="grupos-guia"></div>
+</main>
+<dialog id="dialog" aria-labelledby="dialogTitle"><div class="dlg-head"><h2 id="dialogTitle"></h2><button id="fechar" aria-label="Fechar janela">×</button></div><div id="dialogBody"></div></dialog>
+<noscript>Ative o JavaScript para usar o simulador interativo.</noscript></body></html>

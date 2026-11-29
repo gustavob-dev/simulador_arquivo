@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Experimentos · Simulador de Arquivos</title>
+
+  <script src="/tema.js"></script>
+  <script defer src="/app.js"></script>
+  <link rel="stylesheet" href="/estilo.css">
+
+  <style>
+    main { max-width: 1160px; }
+
+    .topo, .titulo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    h1, h2, p { margin: 0; }
+    h1 { font-size: 28px; }
+    h2 { font-size: 18px; }
+
+    .sub {
+      margin: 5px 0 12px;
+      color: var(--muted);
+    }
+
+    .painel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 250px;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .caixa {
+      min-width: 0;
+      padding: 18px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+    }
+
+    .selo {
+      padding: 3px 9px;
+      border-radius: 12px;
+      color: var(--accent);
+      background: var(--tint);
+      font-size: 12px;
+    }
+
+    #config label {
+      display: grid;
+      gap: 4px;
+      margin-top: 12px;
+      color: var(--muted);
+    }
+
+    #config select, #config input {
+      width: 100%;
+      padding: 8px;
+      background: var(--page);
+      color: var(--ink);
+      border: 1px solid var(--edge);
+      border-radius: 6px;
+    }
+
+    #status {
+      margin-top: 16px;
+      padding: 8px;
+      background: var(--subtle);
+      border-radius: 5px;
+    }
+
+    #status.pronto {
+      color: var(--good);
+      background: var(--good-bg);
+    }
+
+    #grafico {
+      display: block;
+      width: 100%;
+      height: 260px;
+    }
+
+    .legenda { text-align: center; font-size: 13px; }
+    .fat { color: var(--accent); }
+    .inode { color: #9b5408; }
+    :root[data-tema="escuro"] .inode { color: #ffae55; }
+
+    details, .custos { margin: 14px 0; }
+    summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+    .rolar { overflow-x: auto; }
+
+    th, td {
+      padding: 9px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th { background: var(--bar); }
+    td { font-family: var(--mono); }
+
+    @media (max-width: 760px) {
+      .painel { grid-template-columns: 1fr; }
+      .painel form { grid-row: 1; }
+      .topo, .titulo { flex-wrap: wrap; }
+      .caixa { padding: 12px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="head-inner">
+      <a class="brand" href="/#simulador" aria-label="Simulador de Arquivos">
+        <span aria-hidden="true"></span>
+      </a>
+
+      <nav aria-label="Navegação principal">
+        <a href="/#simulador">Simulador</a>
+        <a href="/experimentos.html" class="current" aria-current="page">
+          Experimentos
+        </a>
+        <a href="/#guia-comandos">Guia de comandos</a>
+      </nav>
+
+      <div class="tools">
+        <div class="theme-box">
+          <button
+            type="button"
+            id="themeButton"
+            aria-expanded="false"
+            aria-controls="themes"
+          >Tema</button>
+
+          <fieldset id="themes" hidden>
+            <legend class="sr">Tema da interface</legend>
+
+            <label>
+              <input type="radio" name="tema" value="sistema">
+              <i data-icon="monitor"></i>
+              Usar tema do sistema
+            </label>
+
+            <label>
+              <input type="radio" name="tema" value="claro">
+              <i data-icon="sun"></i>
+              Claro
+            </label>
+
+            <label>
+              <input type="radio" name="tema" value="escuro">
+              <i data-icon="moon"></i>
+              Escuro
+            </label>
+          </fieldset>
+        </div>
+
+        <button type="button" id="abrir-novo-disco">
+          <i data-icon="plus"></i>
+          Novo disco
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="topo">
+      <div>
+        <h1>Experimentos</h1>
+        <p class="sub">
+          Operações por exclusão e tempo médio para cada tamanho de arquivo.
+        </p>
+
+        <label for="tamanho-custo">Tamanho do arquivo</label>
+        <select id="tamanho-custo">
+          <option value="todos">Comparar todos</option>
+          <option value="1">1 bloco</option>
+          <option value="4">4 blocos</option>
+          <option value="8">8 blocos</option>
+        </select>
+      </div>
+
+      <button class="primary" id="executar" type="submit" form="config">
+        Executar novamente
+      </button>
+    </div>
+
+    <div class="painel">
+      <section class="caixa">
+        <div class="titulo">
+          <h2>Taxa de recuperação após novas gravações</h2>
+          <span class="selo" hidden>Dados medidos</span>
+        </div>
+
+        <p class="sub" id="cenario">Preparando o primeiro cenário…</p>
+
+        <canvas
+          id="grafico"
+          role="img"
+          aria-label="Recuperação por quantidade de novos arquivos. Valores na tabela abaixo."
+        ></canvas>
+
+        <div class="legenda">
+          <b class="fat">━ ○</b> FAT　 <b class="inode">┄ ×</b> i-node
+        </div>
+      </section>
+
+      <form class="caixa" id="config">
+        <h2>Configuração</h2>
+
+        <label>
+          Tamanho do disco
+          <select name="blocos">
+            <option value="16">16 blocos</option>
+            <option value="32" selected>32 blocos</option>
+            <option value="64">64 blocos</option>
+          </select>
+        </label>
+
+        <label>
+          Ocupação inicial
+          <select name="ocupacao">
+            <option value="25">25%</option>
+            <option value="50" selected>50%</option>
+            <option value="75">75%</option>
+          </select>
+        </label>
+
+        <label>
+          Mídia
+          <select name="midia">
+            <option value="HDD">HDD</option>
+            <option value="SSD">SSD</option>
+          </select>
+        </label>
+
+        <label>
+          Repetições
+          <input
+            name="repeticoes"
+            type="number"
+            min="1"
+            max="200"
+            value="100"
+            required
+          >
+        </label>
+
+        <p id="status" role="status"></p>
+      </form>
+    </div>
+
+    <details class="caixa">
+      <summary>Como interpretar os resultados</summary>
+
+      <p class="sub">
+        Cada ponto mostra a porcentagem de rodadas em que o conteúdo original
+        foi recuperado depois de gravar a quantidade indicada de novos arquivos.
+        As linhas representam FAT e i-node e podem ficar sobrepostas.
+      </p>
+
+      <p id="leitura-resultado"></p>
+
+      <p class="sub">
+        Na exclusão simples em HDD, os dados podem continuar nos blocos livres
+        até outra gravação. Em SSD, o TRIM simulado limpa esses blocos já na exclusão.
+      </p>
+
+      <p>
+        A tabela de custo compara os três modos para arquivos de 1, 4 e 8 blocos.
+        A coluna <b>Escritas</b> conta as gravações de dados durante a exclusão.
+        <b>TRIM</b> conta os blocos limpos por esse mecanismo.
+        <b>Tempo</b> mostra a duração média da exclusão no simulador, em milissegundos.
+      </p>
+    </details>
+
+    <details class="caixa">
+      <summary>Ver dados do gráfico em tabela</summary>
+      <div class="rolar">
+        <table>
+          <thead>
+            <tr><th>Novos arquivos</th><th>FAT</th><th>i-node</th></tr>
+          </thead>
+          <tbody id="taxas"></tbody>
+        </table>
+      </div>
+    </details>
+
+    <section class="custos caixa">
+      <div class="titulo">
+        <h2>Custo da exclusão</h2>
+        <span class="selo" hidden>Dados medidos</span>
+      </div>
+
+      <p class="sub">
+        Arquivo de 2 blocos · operações por exclusão e tempo médio da última execução.
+      </p>
+
+      <div class="rolar">
+        <table>
+          <thead>
+            <tr>
+              <th>Política</th><th>Modo</th><th>Blocos</th>
+              <th>Escritas</th><th>TRIM</th><th>Tempo</th>
+            </tr>
+          </thead>
+          <tbody id="custos"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <a href="/#simulador">← Voltar ao simulador</a>
+  </main>
+  <dialog id="janelaDisco" aria-labelledby="tituloDisco">
+    <form id="formDisco">
+      <h2 id="tituloDisco">Novo disco</h2>
+      <p class="sub">O novo disco substitui o disco virtual desta sessão.</p>
+
+      <label>
+        Política de alocação
+        <select name="politica">
+          <option value="inode">i-node</option>
+          <option value="fat">FAT</option>
+        </select>
+      </label>
+
+      <label>
+        Quantidade de blocos
+        <input name="blocos" type="number" min="1" max="4096" value="32" required>
+      </label>
+
+      <label>
+        Bytes por bloco
+        <input name="tamanho" type="number" min="1" max="65536" value="8" required>
+      </label>
+
+      <p id="erroDisco" class="form-error" role="alert"></p>
+
+      <div class="form-buttons">
+        <button type="button" id="cancelarDisco" autofocus>Cancelar</button>
+        <button type="submit" id="confirmarDisco" class="danger">
+          Criar novo disco
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    "use strict";
+
+    const id = nome => document.getElementById(nome);
+    const formato = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 4 });
+    let curva = [];
+
+    let custosMedidos = [];
+
+    function mostrarCustos() {
+      const tamanho = id("tamanho-custo").value;
+
+      const linhas = custosMedidos
+        .filter(linha => tamanho === "todos" || linha[2] === Number(tamanho))
+        .map(linha => [
+          ...linha.slice(0, 5),
+          formato.format(linha[5]) + " ms"
+        ]);
+
+      tabela(id("custos"), linhas);
+    }
+
+    id("tamanho-custo").addEventListener("change", mostrarCustos);
+
+const janelaDisco = id("janelaDisco");
+const formDisco = id("formDisco");
+let criandoDisco = false;
+let revisaoDisco = null;
+let abertura = 0;
+
+// Abrir o formulário apenas consulta a sessão atual.
+id("abrir-novo-disco").onclick = async () => {
+  const atual = ++abertura;
+  formDisco.reset();
+  revisaoDisco = null;
+  id("erroDisco").textContent = "";
+  id("confirmarDisco").disabled = true;
+  janelaDisco.showModal();
+
+  try {
+    const estado = await getJSON("/api/estado");
+
+    // O usuário pode ter fechado e reaberto a janela durante a consulta.
+    if (atual !== abertura || !janelaDisco.open) return;
+
+    revisaoDisco = estado.revisao;
+    id("confirmarDisco").disabled = false;
+  } catch (erro) {
+    if (atual === abertura && janelaDisco.open) {
+      id("erroDisco").textContent = erro.message;
+    }
+  }
+};
+
+id("cancelarDisco").onclick = () => janelaDisco.close();
+
+janelaDisco.addEventListener("cancel", evento => {
+  // Depois da confirmação, aguarda a resposta do Python antes de fechar.
+  if (criandoDisco) evento.preventDefault();
+});
+
+// Somente o envio deste formulário solicita a criação do disco.
+formDisco.onsubmit = async evento => {
+  evento.preventDefault();
+
+  if (criandoDisco || revisaoDisco === null || !formDisco.reportValidity()) {
+    return;
+  }
+
+  const campos = new FormData(formDisco);
+  criandoDisco = true;
+  id("cancelarDisco").disabled = true;
+  id("confirmarDisco").disabled = true;
+  id("erroDisco").textContent = "";
+
+  try {
+    const resultado = await getJSON("/api/disco", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        revisao: revisaoDisco,
+        politica: campos.get("politica"),
+        blocos: Number(campos.get("blocos")),
+        tamanho: Number(campos.get("tamanho"))
+      })
+    });
+
+    if (!resultado.ok) {
+      throw new Error(resultado.saida || "Falha ao criar o disco.");
+    }
+
+    janelaDisco.close();
+    criandoDisco = false;
+    id("cancelarDisco").disabled = false;
+
+    // O disco já foi criado. Agora abre o Simulador com ele carregado.
+    location.assign("/#simulador");
+  } catch (erro) {
+    if (erro.status === 409) revisaoDisco = null;
+
+    id("erroDisco").textContent = erro.status === 409
+      ? "A sessão mudou. Cancele e abra Novo disco novamente."
+      : erro.message;
+
+    criandoDisco = false;
+    id("cancelarDisco").disabled = false;
+    id("confirmarDisco").disabled = revisaoDisco === null;
+  }
+};
+
+    function tabela(destino, linhas) {
+      destino.replaceChildren();
+      for (const valores of linhas) {
+        const tr = destino.insertRow();
+        for (const valor of valores) {
+          tr.insertCell().textContent = valor;
+        }
+      }
+    }
+
+    function desenhar() {
+      if (!curva.length) return;
+
+      const canvas = id("grafico");
+      const largura = canvas.clientWidth;
+      const altura = canvas.clientHeight;
+      if (!largura || !altura) return;
+
+      const escala = window.devicePixelRatio || 1;
+      canvas.width = Math.round(largura * escala);
+      canvas.height = Math.round(altura * escala);
+
+      const g = canvas.getContext("2d");
+      g.scale(escala, escala);
+
+      const estilo = getComputedStyle(canvas);
+      const cor = nome => estilo.getPropertyValue(nome).trim();
+      const maxArquivos = Math.max(1, curva[curva.length - 1][0]);
+
+      const x = quantidade => 43 + (largura - 62) * quantidade / maxArquivos;
+      const y = taxa => 14 + (altura - 60) * (1 - taxa / 100);
+
+      g.font = "12px sans-serif";
+
+      for (const taxa of [0, 25, 50, 75, 100]) {
+        g.strokeStyle = cor("--line");
+        g.beginPath();
+        g.moveTo(43, y(taxa));
+        g.lineTo(largura - 19, y(taxa));
+        g.stroke();
+
+        g.fillStyle = cor("--muted");
+        g.fillText(taxa + "%", 2, y(taxa) + 4);
+      }
+
+      g.textAlign = "center";
+      for (const [quantidade] of curva) {
+        g.fillText(quantidade, x(quantidade), altura - 24);
+      }
+      g.fillText("Novos arquivos", largura / 2, altura - 5);
+
+      // Cada ponto vem do Python no formato [novos arquivos, taxa FAT, taxa i-node].
+      for (const serie of [1, 2]) {
+        const seletor = serie === 1 ? ".fat" : ".inode";
+        g.strokeStyle = getComputedStyle(document.querySelector(seletor)).color;
+        g.lineWidth = 2;
+        g.setLineDash(serie === 1 ? [] : [6, 5]);
+        g.beginPath();
+
+        curva.forEach((ponto, indice) => {
+          const px = x(ponto[0]);
+          const py = y(ponto[serie]);
+          if (indice === 0) g.moveTo(px, py);
+          else g.lineTo(px, py);
+        });
+
+        g.stroke();
+        g.setLineDash([]);
+
+        for (const ponto of curva) {
+          const px = x(ponto[0]);
+          const py = y(ponto[serie]);
+          g.beginPath();
+
+          if (serie === 1) {
+            g.arc(px, py, 4, 0, 2 * Math.PI);
+          } else {
+            g.moveTo(px - 3, py - 3);
+            g.lineTo(px + 3, py + 3);
+            g.moveTo(px - 3, py + 3);
+            g.lineTo(px + 3, py - 3);
+          }
+          g.stroke();
+        }
+      }
+    }
+
+    // Mudar o tamanho ou o tema redesenha os dados já medidos.
+    new ResizeObserver(desenhar).observe(id("grafico"));
+
+    new MutationObserver(desenhar).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-tema"]
+    });
+
+    function apresentar(dados, cenario) {
+      const pontos = dados.curva;
+      const [novos, fat, inode] = pontos[pontos.length - 1];
+      const rodadas = Number(cenario.repeticoes);
+      const acertos = taxa => Math.round(taxa * rodadas / 100);
+
+      custosMedidos = dados.custos;
+      mostrarCustos();
+
+      custosMedidos = dados.custos;
+      mostrarCustos();
+
+      id("cenario").textContent =
+        `${cenario.blocos} blocos · ocupação inicial de ${cenario.ocupacao}% · ` +
+        `${cenario.midia} · ${rodadas} repetições`;
+
+      id("leitura-resultado").textContent =
+        `Após gravar ${novos} novos arquivos em ${cenario.midia}, ` +
+        `as recuperações bem-sucedidas foram ${acertos(fat)} de ${rodadas} com FAT ` +
+        `e ${acertos(inode)} de ${rodadas} com i-node.`;
+
+      curva = pontos;
+      desenhar();
+
+      document.querySelectorAll(".selo").forEach(selo => {
+        selo.hidden = false;
+      });
+    }
+
+    async function executar() {
+      const formulario = id("config");
+      const botao = id("executar");
+      const status = id("status");
+
+      if (botao.disabled || !formulario.reportValidity()) return;
+
+      // Campos desabilitados ficam fora do FormData. Capture o cenário primeiro.
+      const cenario = Object.fromEntries(new FormData(formulario));
+      const parametros = new URLSearchParams(cenario);
+
+      botao.disabled = true;
+      for (const campo of formulario.elements) campo.disabled = true;
+
+      status.className = "";
+      status.textContent = "Executando…";
+
+      try {
+        const resposta = await fetch("/api/experimentos/medir?" + parametros);
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+          throw new Error(dados.erro || "Falha na medição.");
+        }
+
+        apresentar(dados, cenario);
+        status.className = "pronto";
+        status.textContent = "Resultados disponíveis";
+      } catch (erro) {
+        status.textContent = "Falha ao executar: " + erro.message;
+      } finally {
+        botao.disabled = false;
+        for (const campo of formulario.elements) campo.disabled = false;
+      }
+    }
+
+    id("config").onsubmit = evento => {
+      evento.preventDefault();
+      executar();
+    };
+
+    id("config").oninput = () => {
+      id("status").className = "";
+      id("status").textContent = "Configuração alterada. Execute novamente.";
+    };
+
+    // Gera o primeiro gráfico assim que o HTML da página está disponível.
+    executar();
+  </script>
+</body>
+</html>

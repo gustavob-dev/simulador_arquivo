@@ -1,0 +1,32 @@
+#guia-comandos { max-width: 1220px; margin-block: 36px 48px; }
+.guia-topo { display: flex; align-items: end; flex-wrap: wrap; gap: 20px; }
+.guia-topo > div:first-child { flex: 1 1 330px; }
+.guia-topo h1 { margin: 4px 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.035em; }
+.guia-topo p { margin: 4px 0; color: var(--muted); }
+.guia-ciclo { display: flex; align-items: center; gap: 7px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.guia-ciclo span { display: grid; justify-items: center; gap: 4px; color: var(--muted); font-size: 11px; }
+.guia-ciclo b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 5px; color: var(--ink); background: var(--occupied); border: 1px solid var(--accent); }
+.guia-ciclo span:nth-of-type(2) b { background: repeating-linear-gradient(135deg,var(--residue) 0 5px,var(--hatch) 5px 6px); border-color: var(--edge); }
+.guia-ciclo span:last-child b { border: 3px double var(--accent); }
+.guia-ciclo i { font-style: normal; color: var(--muted); }
+.guia-busca { display: grid; gap: 6px; color: var(--muted); font-weight: 600; }
+.guia-busca input { background: var(--panel); border: 1px solid var(--edge); border-radius: 7px; padding: 9px 12px; width: 100%; }
+#aviso-guia { color: var(--muted); }
+.guia-grupo { margin-top: 26px; }
+.guia-grupo h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 18px; }
+.guia-grupo small { color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 400; }
+.guia-grade { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+.guia-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.guia-card h3 { margin: 0; font: 650 16px/1.4 var(--mono); color: var(--accent); }
+.guia-card p { flex: 1; margin: 0 0 10px; color: var(--muted); }
+.guia-card code { font: 13px/1.5 var(--mono); overflow-wrap: anywhere; }
+.guia-sintaxe,.guia-exemplo { background: var(--bar); border-radius: 5px; padding: 8px; }
+.guia-exemplo { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 2px; }
+.guia-copiar { min-width: 36px; background: transparent; border: 0; color: var(--muted); }
+.guia-card > button { margin-top: 8px; }
+@media(max-width: 900px) { .guia-grade { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width: 600px) {
+  .guia-grade { grid-template-columns: 1fr; }
+  .guia-busca { width: 100%; }
+  #guia-comandos { margin-top: 20px; }
+}
